@@ -1,0 +1,55 @@
+# sentiment_analysis.py
+
+# Import libraries
+import nltk
+from nltk.corpus import movie_reviews
+import random
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+# Download NLTK data
+nltk.download('movie_reviews')
+
+# Load dataset
+documents = [(list(movie_reviews.words(fileid)), category)
+             for category in movie_reviews.categories()
+             for fileid in movie_reviews.fileids(category)]
+
+# Shuffle dataset
+random.shuffle(documents)
+
+# Prepare data
+texts = [" ".join(words) for words, category in documents]
+labels = [category for words, category in documents]
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(texts, labels, test_size=0.2, random_state=42)
+
+# Convert text to numerical features
+vectorizer = CountVectorizer()
+X_train_counts = vectorizer.fit_transform(X_train)
+X_test_counts = vectorizer.transform(X_test)
+
+# Train Naive Bayes classifier
+clf = MultinomialNB()
+clf.fit(X_train_counts, y_train)
+
+# Test the model
+y_pred = clf.predict(X_test_counts)
+print("Accuracy:", accuracy_score(y_test, y_pred))
+
+# Function for custom input
+def predict_sentiment(text):
+    text_counts = vectorizer.transform([text])
+    prediction = clf.predict(text_counts)
+    print(f"Sentiment: {prediction[0]}")
+
+# Example usage
+if __name__ == "__main__":
+    while True:
+        user_input = input("Enter a sentence (or 'quit' to exit): ")
+        if user_input.lower() == "quit":
+            break
+        predict_sentiment(user_input)
